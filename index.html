@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>2026 Calendar - One Page</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500&family=Oswald:wght@300;400&display=swap');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-color: #ffffff;
+  --text-color: #333;
+  --weekend-color: #ff6b6b;
+  --sunday-color: #e74c3c;
+  --saturday-color: #3498db;
+  --event-color: #2980b9;
+  --header-color: #2c3e50;
+  --cell-border: #ddd;
+}
+
+body {
+  font-family: 'Oswald', 'Noto Sans KR', sans-serif;
+  background: var(--bg-color);
+  color: var(--text-color);
+  min-height: 100vh;
+}
+
+/* Toolbar */
+.toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: #34495e;
+  padding: 10px 20px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  z-index: 1000;
+  flex-wrap: wrap;
+}
+
+.toolbar button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.toolbar button:hover {
+  transform: translateY(-2px);
+}
+
+.btn-primary {
+  background: #00d9ff;
+  color: #000;
+}
+
+.btn-danger {
+  background: #ff4757;
+  color: #fff;
+}
+
+.btn-success {
+  background: #2ed573;
+  color: #000;
+}
+
+.btn-warning {
+  background: #ffd93d;
+  color: #000;
+}
+
+.toolbar select {
+  padding: 8px;
+  border-radius: 5px;
+  border: none;
+  font-family: inherit;
+}
+
+.toolbar .title {
+  font-size: 24px;
+  font-weight: 400;
+  margin-right: 20px;
+  color: #fff;
+}
+
+/* Calendar Container */
+.calendar-container {
+  margin-top: 70px;
+  padding: 20px;
+}
+
+#calendar {
+  width: 100%;
+  aspect-ratio: 16/10;
+  max-height: calc(100vh - 100px);
+}
+
+.calendar-wrapper {
+  background: var(--bg-color);
+  padding: 20px;
+  width: 100%;
+  height: 100%;
+}
+
+.year-title {
+  text-align: center;
+  font-size: 3vmin;
+  margin-bottom: 1vmin;
+  color: var(--header-color);
+  letter-spacing: 0.5em;
+}
+
+table {
+  width: 100%;
+  height: calc(100% - 4vmin);
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th {
+  font-size: 1.4vmin;
+  font-weight: 400;
+  color: var(--header-color);
+  padding: 0.5vmin;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--header-color);
+}
+
+td {
+  font-size: 1vmin;
+  padding: 0.2vmin;
+  border-bottom: 1px solid var(--cell-border);
+  vertical-align: top;
+  cursor: pointer;
+  transition: background 0.2s;
+  position: relative;
+}
+
+td:hover:not(:empty) {
+  background: rgba(255,255,255,0.1);
+}
+
+td:empty {
+  cursor: default;
+  border: none;
+}
+
+.date-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.3vmin;
+  height: 100%;
+}
+
+.date-num {
+  font-weight: 400;
+  min-width: 1.5vmin;
+}
+
+.day-abbr {
+  color: #999;
+  font-size: 0.8vmin;
+}
+
+.sunday .date-num,
+.sunday .day-abbr {
+  color: var(--sunday-color);
+}
+
+.saturday .date-num,
+.saturday .day-abbr {
+  color: var(--saturday-color);
+}
+
+.holiday .date-num,
+.holiday .day-abbr {
+  color: var(--sunday-color);
+}
+
+.holiday-name {
+  font-size: 0.6vmin;
+  color: #ff6b6b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 50%;
+}
+
+.has-event {
+  background: rgba(41, 128, 185, 0.1);
+}
+
+.has-event::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 0.5vmin;
+  height: 0.5vmin;
+  background: var(--event-color);
+  border-radius: 50%;
+}
+
+.event-indicator {
+  font-size: 0.65vmin;
+  color: #2980b9;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 55%;
+}
+
+/* Modal */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal.active {
+  display: flex;
+}
+
+.modal-content {
+  background: #fff;
+  padding: 30px;
+  border-radius: 10px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+}
+
+.modal-content h2 {
+  margin-bottom: 20px;
+  color: var(--header-color);
+}
+
+.modal-content label {
+  display: block;
+  margin-bottom: 5px;
+  color: #666;
+}
+
+.modal-content input,
+.modal-content textarea {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: #f9f9f9;
+  color: #333;
+  font-family: inherit;
+}
+
+.modal-content textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.modal-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.event-list {
+  margin-top: 20px;
+}
+
+.event-item {
+  background: #f5f5f5;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.event-item-text {
+  flex: 1;
+}
+
+.event-item button {
+  padding: 5px 10px;
+  margin-left: 5px;
+}
+
+/* Resolution Selector */
+.resolution-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.resolution-group label {
+  color: #ccc;
+  font-size: 12px;
+}
+
+/* Print Styles */
+@media print {
+  .toolbar {
+    display: none !important;
+  }
+
+  .calendar-container {
+    margin-top: 0;
+    padding: 0;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .calendar-wrapper {
+    background: #fff;
+  }
+
+  .year-title {
+    color: #000;
+  }
+
+  th {
+    color: #000;
+    border-bottom-color: #000;
+  }
+
+  td {
+    border-bottom-color: #ccc;
+    color: #000;
+  }
+
+  .day-abbr {
+    color: #666;
+  }
+
+  .sunday .date-num,
+  .sunday .day-abbr {
+    color: #e74c3c;
+  }
+
+  .saturday .date-num,
+  .saturday .day-abbr {
+    color: #3498db;
+  }
+
+  .holiday .date-num,
+  .holiday .day-abbr,
+  .holiday-name {
+    color: #e74c3c;
+  }
+
+  .has-event {
+    background: rgba(41, 128, 185, 0.1) !important;
+  }
+
+  .event-indicator {
+    color: #2980b9;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* Dark theme option */
+body.dark-theme {
+  --bg-color: #1a1a2e;
+  --text-color: #eee;
+  --cell-border: #333;
+  --header-color: #00d9ff;
+  --event-color: #00d9ff;
+}
+
+body.dark-theme .calendar-wrapper {
+  background: #1a1a2e;
+}
+
+body.dark-theme td {
+  color: #eee;
+}
+
+body.dark-theme .day-abbr {
+  color: #888;
+}
+
+body.dark-theme .event-indicator {
+  color: #00d9ff;
+}
+
+body.dark-theme .has-event {
+  background: rgba(0, 217, 255, 0.15);
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span class="title">2026 Calendar</span>
+  <button class="btn-primary" onclick="addEventModal()">+ 이벤트 추가</button>
+  <button class="btn-warning" onclick="showAllEvents()">모든 이벤트 보기</button>
+  <button class="btn-success" onclick="exportImage()">이미지 다운로드</button>
+  <button class="btn-primary" onclick="window.print()">인쇄</button>
+  <button class="btn-danger" onclick="clearAllEvents()">전체 초기화</button>
+  <button class="btn-primary" onclick="exportJSON()">JSON 내보내기</button>
+  <button class="btn-primary" onclick="document.getElementById('importFile').click()">JSON 가져오기</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+
+  <div class="resolution-group">
+    <label>해상도:</label>
+    <select id="resolution">
+      <option value="1920x1080">FHD (1920x1080)</option>
+      <option value="2560x1440">QHD (2560x1440)</option>
+      <option value="3840x2160" selected>4K (3840x2160)</option>
+      <option value="2560x1600">MacBook Pro 13"</option>
+      <option value="2880x1800">MacBook Pro 15"</option>
+      <option value="3024x1964">MacBook Pro 14"</option>
+      <option value="3456x2234">MacBook Pro 16"</option>
+    </select>
+    <label>테마:</label>
+    <select id="theme" onchange="toggleTheme()">
+      <option value="dark">다크</option>
+      <option value="light">라이트</option>
+    </select>
+  </div>
+</div>
+
+<div class="calendar-container">
+  <div id="calendar" class="calendar-wrapper">
+    <div class="year-title">2 0 2 6</div>
+    <table id="calendarTable">
+      <thead>
+        <tr id="monthHeaders"></tr>
+      </thead>
+      <tbody id="calendarBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Event Modal -->
+<div id="eventModal" class="modal">
+  <div class="modal-content">
+    <h2 id="modalTitle">이벤트 추가</h2>
+    <label>날짜</label>
+    <input type="date" id="eventDate" min="2026-01-01" max="2026-12-31">
+    <label>이벤트 제목</label>
+    <input type="text" id="eventTitle" placeholder="이벤트 제목을 입력하세요">
+    <label>메모 (선택)</label>
+    <textarea id="eventMemo" placeholder="추가 메모를 입력하세요"></textarea>
+    <div class="modal-buttons">
+      <button class="btn-danger" onclick="closeModal()">취소</button>
+      <button class="btn-success" onclick="saveEvent()">저장</button>
+    </div>
+    <div id="dateEvents" class="event-list"></div>
+  </div>
+</div>
+
+<!-- All Events Modal -->
+<div id="allEventsModal" class="modal">
+  <div class="modal-content">
+    <h2>모든 이벤트</h2>
+    <div id="allEventsList" class="event-list"></div>
+    <div class="modal-buttons">
+      <button class="btn-primary" onclick="closeAllEventsModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+const YEAR = 2026;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const STORAGE_KEY = 'calendar2026_events';
+
+let events = {};
+
+// 2026년 대한민국 공휴일
+const HOLIDAYS = {
+  '2026-01-01': { name: '신정', isHoliday: true },
+  '2026-02-16': { name: '설날 연휴', isHoliday: true },
+  '2026-02-17': { name: '설날', isHoliday: true },
+  '2026-02-18': { name: '설날 연휴', isHoliday: true },
+  '2026-03-01': { name: '삼일절', isHoliday: true },
+  '2026-03-02': { name: '삼일절 대체공휴일', isHoliday: true },
+  '2026-05-05': { name: '어린이날', isHoliday: true },
+  '2026-05-24': { name: '부처님오신날', isHoliday: true },
+  '2026-05-25': { name: '부처님오신날 대체공휴일', isHoliday: true },
+  '2026-06-06': { name: '현충일', isHoliday: true },
+  '2026-08-15': { name: '광복절', isHoliday: true },
+  '2026-08-17': { name: '광복절 대체공휴일', isHoliday: true },
+  '2026-09-24': { name: '추석 연휴', isHoliday: true },
+  '2026-09-25': { name: '추석', isHoliday: true },
+  '2026-09-26': { name: '추석 연휴', isHoliday: true },
+  '2026-09-27': { name: '추석 연휴', isHoliday: true },
+  '2026-10-03': { name: '개천절', isHoliday: true },
+  '2026-10-05': { name: '개천절 대체공휴일', isHoliday: true },
+  '2026-10-09': { name: '한글날', isHoliday: true },
+  '2026-12-25': { name: '크리스마스', isHoliday: true }
+};
+
+// Load events from localStorage
+function loadEvents() {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    events = JSON.parse(stored);
+  }
+}
+
+// Save events to localStorage
+function saveEvents() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+}
+
+// Get days in month
+function daysInMonth(month) {
+  return new Date(YEAR, month, 0).getDate();
+}
+
+// Get day of week (0 = Sunday)
+function getFirstDayOfMonth(month) {
+  return new Date(YEAR, month - 1, 1).getDay();
+}
+
+// Get day of week for a date
+function getDayOfWeek(month, day) {
+  return new Date(YEAR, month - 1, day).getDay();
+}
+
+// Generate calendar
+function generateCalendar() {
+  const headerRow = document.getElementById('monthHeaders');
+  const tbody = document.getElementById('calendarBody');
+
+  // Generate month headers
+  headerRow.innerHTML = MONTHS.map(m => `<th>${m}</th>`).join('');
+
+  // Generate calendar body (31 rows max)
+  tbody.innerHTML = '';
+
+  for (let day = 1; day <= 31; day++) {
+    const row = document.createElement('tr');
+
+    for (let month = 1; month <= 12; month++) {
+      const cell = document.createElement('td');
+      const maxDays = daysInMonth(month);
+
+      if (day <= maxDays) {
+        const dayOfWeek = getDayOfWeek(month, day);
+        const dateKey = `${YEAR}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const hasEvent = events[dateKey] && events[dateKey].length > 0;
+        const holiday = HOLIDAYS[dateKey];
+
+        let classes = [];
+        if (dayOfWeek === 0) classes.push('sunday');
+        if (dayOfWeek === 6) classes.push('saturday');
+        if (holiday) classes.push('holiday');
+        if (hasEvent) classes.push('has-event');
+
+        cell.className = classes.join(' ');
+        cell.onclick = () => openEventModal(dateKey);
+
+        let eventPreview = '';
+        if (hasEvent) {
+          const eventTitles = events[dateKey].map(e => e.title).join(', ');
+          eventPreview = `<span class="event-indicator">${eventTitles}</span>`;
+        }
+
+        let holidayName = '';
+        if (holiday) {
+          holidayName = `<span class="holiday-name">${holiday.name}</span>`;
+        }
+
+        cell.innerHTML = `
+          <div class="date-cell">
+            <span class="date-num">${day}</span>
+            <span class="day-abbr">${DAYS[dayOfWeek]}</span>
+            ${holidayName}
+            ${eventPreview}
+          </div>
+        `;
+      }
+
+      row.appendChild(cell);
+    }
+
+    tbody.appendChild(row);
+  }
+}
+
+// Open event modal
+function openEventModal(dateKey) {
+  document.getElementById('eventModal').classList.add('active');
+  document.getElementById('eventDate').value = dateKey;
+  document.getElementById('eventTitle').value = '';
+  document.getElementById('eventMemo').value = '';
+  document.getElementById('modalTitle').textContent = `이벤트 - ${dateKey}`;
+
+  renderDateEvents(dateKey);
+}
+
+// Add event modal (without pre-selected date)
+function addEventModal() {
+  document.getElementById('eventModal').classList.add('active');
+  document.getElementById('eventDate').value = '2026-01-01';
+  document.getElementById('eventTitle').value = '';
+  document.getElementById('eventMemo').value = '';
+  document.getElementById('modalTitle').textContent = '이벤트 추가';
+  document.getElementById('dateEvents').innerHTML = '';
+}
+
+// Render events for a date
+function renderDateEvents(dateKey) {
+  const container = document.getElementById('dateEvents');
+  const dateEvents = events[dateKey] || [];
+  const holiday = HOLIDAYS[dateKey];
+
+  let html = '';
+
+  if (holiday) {
+    html += `<div class="event-item" style="background:#fff5f5;border-left:3px solid #e74c3c;">
+      <div class="event-item-text">
+        <strong style="color:#e74c3c;">🎌 ${holiday.name}</strong>
+        <br><small style="color:#888;">공휴일</small>
+      </div>
+    </div>`;
+  }
+
+  if (dateEvents.length === 0 && !holiday) {
+    container.innerHTML = '<p style="color:#888;text-align:center;">이 날짜에 등록된 이벤트가 없습니다.</p>';
+    return;
+  }
+
+  if (dateEvents.length === 0) {
+    container.innerHTML = html;
+    return;
+  }
+
+  html += dateEvents.map((event, index) => `
+    <div class="event-item">
+      <div class="event-item-text">
+        <strong>${event.title}</strong>
+        ${event.memo ? `<br><small style="color:#888;">${event.memo}</small>` : ''}
+      </div>
+      <button class="btn-warning" onclick="editEvent('${dateKey}', ${index})">수정</button>
+      <button class="btn-danger" onclick="deleteEvent('${dateKey}', ${index})">삭제</button>
+    </div>
+  `).join('');
+
+  container.innerHTML = html;
+}
+
+// Save event
+function saveEvent() {
+  const dateKey = document.getElementById('eventDate').value;
+  const title = document.getElementById('eventTitle').value.trim();
+  const memo = document.getElementById('eventMemo').value.trim();
+
+  if (!title) {
+    alert('이벤트 제목을 입력해주세요.');
+    return;
+  }
+
+  if (!events[dateKey]) {
+    events[dateKey] = [];
+  }
+
+  events[dateKey].push({ title, memo });
+  saveEvents();
+  generateCalendar();
+
+  document.getElementById('eventTitle').value = '';
+  document.getElementById('eventMemo').value = '';
+  renderDateEvents(dateKey);
+}
+
+// Edit event
+function editEvent(dateKey, index) {
+  const event = events[dateKey][index];
+  document.getElementById('eventTitle').value = event.title;
+  document.getElementById('eventMemo').value = event.memo || '';
+
+  // Remove the event (will be re-added on save)
+  events[dateKey].splice(index, 1);
+  if (events[dateKey].length === 0) {
+    delete events[dateKey];
+  }
+  saveEvents();
+  renderDateEvents(dateKey);
+  generateCalendar();
+}
+
+// Delete event
+function deleteEvent(dateKey, index) {
+  if (confirm('이 이벤트를 삭제하시겠습니까?')) {
+    events[dateKey].splice(index, 1);
+    if (events[dateKey].length === 0) {
+      delete events[dateKey];
+    }
+    saveEvents();
+    renderDateEvents(dateKey);
+    generateCalendar();
+  }
+}
+
+// Close modal
+function closeModal() {
+  document.getElementById('eventModal').classList.remove('active');
+}
+
+// Show all events
+function showAllEvents() {
+  const container = document.getElementById('allEventsList');
+  const sortedDates = Object.keys(events).sort();
+
+  if (sortedDates.length === 0) {
+    container.innerHTML = '<p style="color:#888;text-align:center;">등록된 이벤트가 없습니다.</p>';
+  } else {
+    container.innerHTML = sortedDates.map(dateKey => {
+      return events[dateKey].map((event, index) => `
+        <div class="event-item">
+          <div class="event-item-text">
+            <strong>${dateKey}</strong> - ${event.title}
+            ${event.memo ? `<br><small style="color:#888;">${event.memo}</small>` : ''}
+          </div>
+          <button class="btn-warning" onclick="editEventFromAll('${dateKey}', ${index})">수정</button>
+          <button class="btn-danger" onclick="deleteEventFromAll('${dateKey}', ${index})">삭제</button>
+        </div>
+      `).join('');
+    }).join('');
+  }
+
+  document.getElementById('allEventsModal').classList.add('active');
+}
+
+// Edit from all events modal
+function editEventFromAll(dateKey, index) {
+  closeAllEventsModal();
+  openEventModal(dateKey);
+  editEvent(dateKey, index);
+}
+
+// Delete from all events modal
+function deleteEventFromAll(dateKey, index) {
+  deleteEvent(dateKey, index);
+  showAllEvents();
+}
+
+// Close all events modal
+function closeAllEventsModal() {
+  document.getElementById('allEventsModal').classList.remove('active');
+}
+
+// Clear all events
+function clearAllEvents() {
+  if (confirm('모든 이벤트를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.')) {
+    events = {};
+    saveEvents();
+    generateCalendar();
+  }
+}
+
+// Export as image
+async function exportImage() {
+  const resolution = document.getElementById('resolution').value.split('x');
+  const width = parseInt(resolution[0]);
+  const height = parseInt(resolution[1]);
+
+  // Create a dedicated export container
+  const exportContainer = document.createElement('div');
+  exportContainer.id = 'exportContainer';
+  exportContainer.style.cssText = `
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    width: ${width}px;
+    height: ${height}px;
+    background: ${getComputedStyle(document.body).getPropertyValue('--bg-color').trim() || '#ffffff'};
+    padding: ${Math.round(height * 0.02)}px ${Math.round(width * 0.02)}px;
+    box-sizing: border-box;
+    font-family: 'Oswald', 'Noto Sans KR', sans-serif;
+  `;
+
+  // Calculate font sizes based on resolution
+  const baseSize = Math.min(width, height);
+  const titleSize = Math.round(baseSize * 0.035);
+  const headerSize = Math.round(baseSize * 0.018);
+  const dateSize = Math.round(baseSize * 0.014);
+  const daySize = Math.round(baseSize * 0.011);
+  const holidaySize = Math.round(baseSize * 0.009);
+  const eventSize = Math.round(baseSize * 0.008);
+  const cellPadding = Math.round(baseSize * 0.003);
+
+  // Build calendar HTML for export
+  let tableHTML = `
+    <div style="text-align:center;font-size:${titleSize}px;color:${getComputedStyle(document.body).getPropertyValue('--header-color').trim()};letter-spacing:0.3em;margin-bottom:${Math.round(height * 0.015)}px;font-weight:400;">
+      2 0 2 6
+    </div>
+    <table style="width:100%;height:calc(100% - ${titleSize + Math.round(height * 0.03)}px);border-collapse:collapse;table-layout:fixed;">
+      <thead>
+        <tr>
+  `;
+
+  // Month headers
+  MONTHS.forEach(m => {
+    tableHTML += `<th style="font-size:${headerSize}px;font-weight:400;color:${getComputedStyle(document.body).getPropertyValue('--header-color').trim()};padding:${cellPadding}px;text-transform:uppercase;border-bottom:2px solid ${getComputedStyle(document.body).getPropertyValue('--header-color').trim()};">${m}</th>`;
+  });
+
+  tableHTML += '</tr></thead><tbody>';
+
+  // Calendar body
+  for (let day = 1; day <= 31; day++) {
+    tableHTML += '<tr>';
+    for (let month = 1; month <= 12; month++) {
+      const maxDays = daysInMonth(month);
+      if (day <= maxDays) {
+        const dayOfWeek = getDayOfWeek(month, day);
+        const dateKey = `${YEAR}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dateEvents = events[dateKey] || [];
+        const holiday = HOLIDAYS[dateKey];
+
+        let textColor = '#333';
+        if (dayOfWeek === 0 || holiday) textColor = '#e74c3c';
+        else if (dayOfWeek === 6) textColor = '#3498db';
+
+        let bgColor = 'transparent';
+        if (dateEvents.length > 0) bgColor = 'rgba(41, 128, 185, 0.1)';
+
+        let cellContent = `<span style="font-size:${dateSize}px;font-weight:400;color:${textColor};">${day}</span>`;
+        cellContent += `<span style="font-size:${daySize}px;color:${dayOfWeek === 0 || holiday ? '#e74c3c' : (dayOfWeek === 6 ? '#3498db' : '#999')};margin-left:${Math.round(baseSize * 0.003)}px;">${DAYS[dayOfWeek]}</span>`;
+
+        if (holiday) {
+          cellContent += `<span style="font-size:${holidaySize}px;color:#ff6b6b;margin-left:${Math.round(baseSize * 0.003)}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${holiday.name}</span>`;
+        }
+
+        if (dateEvents.length > 0) {
+          const eventTitles = dateEvents.map(e => e.title).join(', ');
+          cellContent += `<span style="font-size:${eventSize}px;color:#2980b9;font-weight:500;margin-left:${Math.round(baseSize * 0.003)}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%;">${eventTitles}</span>`;
+        }
+
+        tableHTML += `<td style="font-size:${dateSize}px;padding:${cellPadding}px;border-bottom:1px solid #ddd;vertical-align:middle;background:${bgColor};"><div style="display:flex;align-items:center;gap:${Math.round(baseSize * 0.002)}px;">${cellContent}</div></td>`;
+      } else {
+        tableHTML += '<td style="border:none;"></td>';
+      }
+    }
+    tableHTML += '</tr>';
+  }
+
+  tableHTML += '</tbody></table>';
+  exportContainer.innerHTML = tableHTML;
+  document.body.appendChild(exportContainer);
+
+  try {
+    const canvas = await html2canvas(exportContainer, {
+      scale: 2,
+      width: width,
+      height: height,
+      backgroundColor: getComputedStyle(document.body).getPropertyValue('--bg-color').trim() || '#ffffff',
+      useCORS: true,
+      logging: false
+    });
+
+    const link = document.createElement('a');
+    link.download = `2026_calendar_${width}x${height}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch (error) {
+    console.error('Export error:', error);
+    alert('이미지 내보내기에 실패했습니다.');
+  }
+
+  // Remove export container
+  document.body.removeChild(exportContainer);
+}
+
+// Export JSON
+function exportJSON() {
+  const data = {
+    year: YEAR,
+    exportDate: new Date().toISOString(),
+    events: events
+  };
+
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.download = `2026_calendar_events_${new Date().toISOString().split('T')[0]}.json`;
+  link.href = URL.createObjectURL(blob);
+  link.click();
+}
+
+// Import JSON
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.events) {
+        events = { ...events, ...data.events };
+        saveEvents();
+        generateCalendar();
+        alert('이벤트를 가져왔습니다.');
+      }
+    } catch (error) {
+      alert('JSON 파일을 읽는 데 실패했습니다.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// Toggle theme
+function toggleTheme() {
+  const theme = document.getElementById('theme').value;
+  document.body.classList.remove('dark-theme');
+  if (theme === 'dark') {
+    document.body.classList.add('dark-theme');
+  }
+}
+
+// Close modal on outside click
+document.getElementById('eventModal').addEventListener('click', (e) => {
+  if (e.target.id === 'eventModal') closeModal();
+});
+
+document.getElementById('allEventsModal').addEventListener('click', (e) => {
+  if (e.target.id === 'allEventsModal') closeAllEventsModal();
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeModal();
+    closeAllEventsModal();
+  }
+});
+
+// Initialize
+loadEvents();
+generateCalendar();
+</script>
+
+</body>
+</html>
